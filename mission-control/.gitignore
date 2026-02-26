@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+.mock-store.json
+dashboard-preview.png
 
 # debug
 npm-debug.log*

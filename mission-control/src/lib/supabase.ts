@@ -3,7 +3,7 @@ import type { Database } from './database.types';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-const isMockMode = !supabaseUrl || supabaseUrl.includes('your-project');
+const isMockMode = !supabaseUrl || !/^https?:\/\//.test(supabaseUrl) || supabaseUrl.includes('your-project');
 
 export const createClient = () => {
   if (isMockMode) {

@@ -54,6 +54,28 @@ curl -X POST http://localhost:3000/api/webhooks \
   -d '{"channel":"line","customerId":"u123","customerName":"May","language":"th","message":"สนใจราคาแพ็กเกจ"}'
 ```
 
+## LINE OA setup (Messaging API)
+1. In LINE Developers Console, open your channel
+2. Copy and set env values in `.env.local`:
+   - `LINE_CHANNEL_ID`
+   - `LINE_CHANNEL_SECRET`
+   - `LINE_CHANNEL_ACCESS_TOKEN`
+3. Set Webhook URL to:
+   - local test: `https://<your-ngrok-domain>/api/webhooks`
+   - deployed: `https://<your-domain>/api/webhooks`
+4. Enable **Use webhook** in LINE console
+5. Disable Auto-reply in LINE OA Manager (so your app handles replies)
+6. Verify webhook from LINE console
+
+### LINE security
+- Endpoint verifies `x-line-signature` using `LINE_CHANNEL_SECRET`
+- Invalid signatures return HTTP 401
+
+### LINE webhook notes
+- Accepts LINE message events (text)
+- Stores incoming/outgoing messages in conversation pipeline
+- Replies to user via LINE Reply API
+
 ## Deploy
 ```bash
 npm run build
