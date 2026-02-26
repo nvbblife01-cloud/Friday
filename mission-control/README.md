@@ -25,6 +25,12 @@ cp .env.local.example .env.local
 npm run dev
 ```
 
+Optional AI env:
+```env
+OPENAI_API_KEY=your_key
+OPENAI_MODEL=gpt-4o-mini
+```
+
 Open: `http://localhost:3000/admin/dashboard`
 
 ## Database

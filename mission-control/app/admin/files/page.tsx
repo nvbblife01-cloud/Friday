@@ -1,18 +1,65 @@
-﻿"use client";
+"use client";
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FileImage, FileText, Search, Trash2, Upload } from 'lucide-react';
 import { mockFiles } from '@/src/lib/mockData';
+import { createClient } from '@/src/lib/supabase';
+import { toAsync } from '@/src/lib/supabaseHelpers';
+import type { FileLibrary } from '@/src/types';
 
 const fmt = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 
 export default function FilesPage() {
+  const supabase = useMemo(() => createClient(), []);
   const [query, setQuery] = useState('');
+  const [files, setFiles] = useState<FileLibrary[]>(mockFiles);
+  const [category, setCategory] = useState('general');
+
+  useEffect(() => {
+    (async () => {
+      const res: any = await toAsync(supabase.from('file_library').select('*').order('created_at'));
+      if (res?.data?.length) setFiles(res.data as FileLibrary[]);
+    })();
+  }, [supabase]);
 
   const filtered = useMemo(() => {
     const q = query.toLowerCase();
-    return mockFiles.filter((f) => `${f.original_name} ${f.category}`.toLowerCase().includes(q));
-  }, [query]);
+    return files.filter((f) => `${f.original_name} ${f.category}`.toLowerCase().includes(q));
+  }, [query, files]);
+
+  const onUpload: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const path = `files/${Date.now()}-${file.name}`;
+    await toAsync(supabase.storage.from('files').upload(path, file));
+    const publicUrl = (await toAsync(supabase.storage.from('files').getPublicUrl(path) as any))?.data?.publicUrl;
+
+    const payload = {
+      filename: file.name,
+      original_name: file.name,
+      file_type: file.name.split('.').pop() || 'file',
+      file_size: file.size,
+      mime_type: file.type,
+      storage_path: path,
+      public_url: publicUrl,
+      category,
+      usage_count: 0,
+      is_active: true,
+    };
+
+    const res: any = await toAsync(supabase.from('file_library').insert(payload).select('*'));
+    if (res?.data?.[0]) setFiles((prev) => [res.data[0], ...prev]);
+    else setFiles((prev) => [{ id: crypto.randomUUID(), created_at: new Date().toISOString(), ...payload } as FileLibrary, ...prev]);
+
+    e.target.value = '';
+  };
+
+  const onDelete = async (f: FileLibrary) => {
+    await toAsync(supabase.from('file_library').delete().eq('id', f.id));
+    await toAsync(supabase.storage.from('files').remove([f.storage_path]));
+    setFiles((prev) => prev.filter((x) => x.id !== f.id));
+  };
 
   return (
     <div className="space-y-4">
@@ -21,9 +68,15 @@ export default function FilesPage() {
           <h1 className="text-2xl font-semibold">File Library</h1>
           <p className="text-zinc-400">Upload files AI can use while generating responses</p>
         </div>
-        <button className="inline-flex items-center gap-2 rounded-lg bg-green-500 px-4 py-2 font-medium text-black hover:bg-green-400">
-          <Upload size={16} /> Mock Upload
-        </button>
+        <div className="flex items-center gap-2">
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className="rounded border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm">
+            <option value="general">general</option><option value="pricing">pricing</option><option value="schedule">schedule</option><option value="promotions">promotions</option>
+          </select>
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-green-500 px-4 py-2 font-medium text-black hover:bg-green-400">
+            <Upload size={16} /> Upload
+            <input type="file" className="hidden" onChange={onUpload} />
+          </label>
+        </div>
       </div>
 
       <div className="relative">
@@ -43,7 +96,7 @@ export default function FilesPage() {
               <div className="inline-flex rounded-lg bg-zinc-800 p-2">
                 {f.file_type === 'pdf' ? <FileText size={18} /> : <FileImage size={18} />}
               </div>
-              <button className="text-zinc-500 hover:text-red-400"><Trash2 size={16} /></button>
+              <button onClick={() => onDelete(f)} className="text-zinc-500 hover:text-red-400"><Trash2 size={16} /></button>
             </div>
             <p className="mt-3 font-medium">{f.original_name}</p>
             <p className="text-xs text-zinc-400">{fmt(f.file_size)} • {f.mime_type}</p>
@@ -57,4 +110,3 @@ export default function FilesPage() {
     </div>
   );
 }
-
