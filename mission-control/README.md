@@ -16,7 +16,8 @@ AI-powered customer response dashboard (Friday AI class demo).
 - Schedule viewer
 - Escalations board
 - Mock data mode when Supabase env is missing
-- API endpoints (`/api/webhooks`, `/api/generate-response`, `/api/escalations`, `/api/profiles`)
+- Conversation Inbox UI (timeline + agent reply + escalate action)
+- API endpoints (`/api/webhooks`, `/api/generate-response`, `/api/escalations`, `/api/profiles`, `/api/conversations`, `/api/messages`)
 
 ## Run locally
 ```bash

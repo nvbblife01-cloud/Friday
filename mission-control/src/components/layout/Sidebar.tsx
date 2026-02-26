@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bell, FileText, Gauge, LifeBuoy, LogOut, Megaphone, MessageSquareText, ShieldCheck, Tags, Users } from 'lucide-react';
+import { Bell, FileText, Gauge, Inbox, LifeBuoy, LogOut, Megaphone, MessageSquareText, ShieldCheck, Tags, Users } from 'lucide-react';
 import { useAuth } from '@/src/contexts/AuthContext';
 
 const navItems = [
@@ -12,6 +12,7 @@ const navItems = [
   { href: '/admin/schedule', label: 'Schedule', icon: Bell },
   { href: '/admin/templates', label: 'Templates', icon: MessageSquareText },
   { href: '/admin/files', label: 'Files', icon: FileText },
+  { href: '/admin/inbox', label: 'Inbox', icon: Inbox },
   { href: '/admin/sop', label: 'SOP Rules', icon: ShieldCheck },
   { href: '/admin/escalations', label: 'Escalations', icon: LifeBuoy },
   { href: '/admin/users', label: 'Users', icon: Users },
