@@ -16,7 +16,7 @@ AI-powered customer response dashboard (Friday AI class demo).
 - Schedule viewer
 - Escalations board
 - Mock data mode when Supabase env is missing
-- API placeholders (`/api/webhooks`, `/api/generate-response`, `/api/escalations`)
+- API endpoints (`/api/webhooks`, `/api/generate-response`, `/api/escalations`, `/api/profiles`)
 
 ## Run locally
 ```bash
@@ -45,6 +45,13 @@ Schema file: `supabase/schema.sql`
 Admin UI guard:
 - `/admin/*` requires login
 - `/admin/users` requires role `owner` or `admin`
+
+## Webhook test payload
+```bash
+curl -X POST http://localhost:3000/api/webhooks \
+  -H "Content-Type: application/json" \
+  -d '{"channel":"line","customerId":"u123","customerName":"May","language":"th","message":"สนใจราคาแพ็กเกจ"}'
+```
 
 ## Deploy
 ```bash

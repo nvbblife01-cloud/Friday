@@ -89,6 +89,8 @@ create table if not exists escalations (
   reason_category text check (reason_category in ('policy_risk','uncertain_response','customer_request','technical_error','complaint')) not null,
   status text check (status in ('open','in_progress','resolved','closed')) not null default 'open',
   priority text check (priority in ('low','medium','high','urgent')) not null default 'medium',
+  assigned_to uuid references profiles(id),
+  resolution_note text,
   created_at timestamptz not null default now()
 );
 
