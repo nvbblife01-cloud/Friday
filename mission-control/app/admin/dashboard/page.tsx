@@ -11,7 +11,7 @@ const StatCard = ({
   cardClass: string;
   valueClass: string;
 }) => (
-  <div className={`rounded-xl border p-4 ${cardClass}`}>
+  <div className={`rounded-xl border p-4 text-center ${cardClass}`}>
     <p className="text-sm text-zinc-300">{label}</p>
     <p className={`mt-2 text-2xl font-semibold ${valueClass}`}>{value}</p>
   </div>
@@ -20,7 +20,7 @@ const StatCard = ({
 export default function DashboardPage() {
   return (
     <div className="space-y-6">
-      <div>
+      <div className="text-center">
         <h1 className="text-2xl font-semibold">Dashboard</h1>
         <p className="text-zinc-400">Friday brain status overview</p>
       </div>
