@@ -36,6 +36,16 @@ Open: `http://localhost:3000/admin/dashboard`
 ## Database
 Schema file: `supabase/schema.sql`
 
+### Auth + Roles setup
+1. Run `supabase/schema.sql` in Supabase SQL Editor
+2. Create users in Supabase Auth (email/password)
+3. Insert matching row into `profiles` with same `id` and role (`owner` | `admin` | `agent`)
+4. Create storage bucket `files` and add storage policies from schema comments
+
+Admin UI guard:
+- `/admin/*` requires login
+- `/admin/users` requires role `owner` or `admin`
+
 ## Deploy
 ```bash
 npm run build

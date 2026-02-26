@@ -110,3 +110,96 @@ create table if not exists messages (
   created_at timestamptz default now()
 );
 
+-- Enable RLS
+alter table profiles enable row level security;
+alter table pricing enable row level security;
+alter table promotions enable row level security;
+alter table class_schedules enable row level security;
+alter table reply_templates enable row level security;
+alter table file_library enable row level security;
+alter table sop_rules enable row level security;
+alter table escalations enable row level security;
+alter table conversations enable row level security;
+alter table messages enable row level security;
+
+-- Helper function
+create or replace function public.current_user_role()
+returns text
+language sql
+security definer
+set search_path = public
+as $$
+  select role from profiles where id = auth.uid();
+$$;
+
+-- Profiles policies
+create policy "profiles_select_self_or_admin" on profiles
+for select using (id = auth.uid() or public.current_user_role() in ('owner','admin'));
+
+create policy "profiles_insert_self" on profiles
+for insert with check (id = auth.uid());
+
+create policy "profiles_update_self_or_admin" on profiles
+for update using (id = auth.uid() or public.current_user_role() in ('owner','admin'))
+with check (id = auth.uid() or public.current_user_role() in ('owner','admin'));
+
+-- Admin/agent read, admin write (owner/admin)
+create policy "pricing_read_all_authenticated" on pricing
+for select using (auth.uid() is not null);
+create policy "pricing_write_admin" on pricing
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "promotions_read_all_authenticated" on promotions
+for select using (auth.uid() is not null);
+create policy "promotions_write_admin" on promotions
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "class_schedules_read_all_authenticated" on class_schedules
+for select using (auth.uid() is not null);
+create policy "class_schedules_write_admin" on class_schedules
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "reply_templates_read_all_authenticated" on reply_templates
+for select using (auth.uid() is not null);
+create policy "reply_templates_write_admin" on reply_templates
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "file_library_read_all_authenticated" on file_library
+for select using (auth.uid() is not null);
+create policy "file_library_write_admin" on file_library
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "sop_rules_read_all_authenticated" on sop_rules
+for select using (auth.uid() is not null);
+create policy "sop_rules_write_admin" on sop_rules
+for all using (public.current_user_role() in ('owner','admin'))
+with check (public.current_user_role() in ('owner','admin'));
+
+create policy "escalations_read_all_authenticated" on escalations
+for select using (auth.uid() is not null);
+create policy "escalations_write_admin_or_agent" on escalations
+for all using (public.current_user_role() in ('owner','admin','agent'))
+with check (public.current_user_role() in ('owner','admin','agent'));
+
+create policy "conversations_read_all_authenticated" on conversations
+for select using (auth.uid() is not null);
+create policy "conversations_write_admin_or_agent" on conversations
+for all using (public.current_user_role() in ('owner','admin','agent'))
+with check (public.current_user_role() in ('owner','admin','agent'));
+
+create policy "messages_read_all_authenticated" on messages
+for select using (auth.uid() is not null);
+create policy "messages_write_admin_or_agent" on messages
+for all using (public.current_user_role() in ('owner','admin','agent'))
+with check (public.current_user_role() in ('owner','admin','agent'));
+
+-- Storage bucket policy recommendations (run in Supabase SQL editor after creating bucket 'files')
+-- create policy "storage_files_read" on storage.objects for select using (bucket_id = 'files' and auth.uid() is not null);
+-- create policy "storage_files_write_admin" on storage.objects for insert with check (bucket_id = 'files' and public.current_user_role() in ('owner','admin'));
+-- create policy "storage_files_delete_admin" on storage.objects for delete using (bucket_id = 'files' and public.current_user_role() in ('owner','admin'));
+

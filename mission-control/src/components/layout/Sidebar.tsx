@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Bell, FileText, Gauge, LifeBuoy, Megaphone, MessageSquareText, ShieldCheck, Tags, Users } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Bell, FileText, Gauge, LifeBuoy, LogOut, Megaphone, MessageSquareText, ShieldCheck, Tags, Users } from 'lucide-react';
+import { useAuth } from '@/src/contexts/AuthContext';
 
 const navItems = [
   { href: '/admin/dashboard', label: 'Dashboard', icon: Gauge },
@@ -18,6 +19,13 @@ const navItems = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, signOut } = useAuth();
+
+  const onSignOut = async () => {
+    await signOut();
+    router.push('/auth/login');
+  };
 
   return (
     <aside className="w-72 shrink-0 border-r border-zinc-800 bg-zinc-950 p-4">
@@ -45,10 +53,14 @@ export default function Sidebar() {
       </nav>
 
       <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-        <p className="text-sm font-medium text-white">Friday Demo Admin</p>
-        <p className="text-xs text-zinc-400">demo@friday.ai</p>
+        <p className="text-sm font-medium text-white">{user?.full_name || 'User'}</p>
+        <p className="text-xs text-zinc-400">{user?.email || '-'}</p>
+        <p className="mt-1 text-xs uppercase text-zinc-500">role: {user?.role || 'guest'}</p>
+
+        <button onClick={onSignOut} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-zinc-800 px-3 py-1.5 text-xs hover:bg-zinc-700">
+          <LogOut size={13} /> Sign out
+        </button>
       </div>
     </aside>
   );
 }
-
