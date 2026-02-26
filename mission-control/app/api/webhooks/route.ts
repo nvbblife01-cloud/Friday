@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/src/lib/supabase';
-import { toAsync } from '@/src/lib/supabaseHelpers';
+import { isConfiguredSupabase, toAsync } from '@/src/lib/supabaseHelpers';
+import { mockStore } from '@/src/lib/mockStore';
 
 const supabase = createClient();
 
@@ -20,35 +21,60 @@ export async function POST(req: NextRequest) {
   const message = body.message || '';
   const language = body.language || 'auto';
 
-  const convRes: any = await toAsync(
-    supabase
-      .from('conversations')
-      .select('*')
-      .eq('channel', channel)
-      .eq('external_id', customerId)
-      .order('created_at', { ascending: false }),
-  );
+  let conversation: any = null;
 
-  let conversation = Array.isArray(convRes?.data) ? convRes.data[0] : null;
+  if (!isConfiguredSupabase()) {
+    conversation = mockStore.conversations.find((c) => c.channel === channel && c.external_id === customerId) || null;
+    if (!conversation) {
+      conversation = {
+        id: crypto.randomUUID(),
+        channel,
+        external_id: customerId,
+        customer_name: customerName || undefined,
+        language,
+        created_at: new Date().toISOString(),
+      };
+      mockStore.conversations.unshift(conversation);
+    }
 
-  if (!conversation) {
-    const created: any = await toAsync(
+    mockStore.messages.push({
+      id: crypto.randomUUID(),
+      conversation_id: conversation.id,
+      sender_type: 'customer',
+      content: message,
+      created_at: new Date().toISOString(),
+    });
+  } else {
+    const convRes: any = await toAsync(
       supabase
         .from('conversations')
-        .insert({ channel, external_id: customerId, customer_name: customerName, language })
-        .select('*'),
+        .select('*')
+        .eq('channel', channel)
+        .eq('external_id', customerId)
+        .order('created_at', { ascending: false }),
     );
-    conversation = created?.data?.[0] || null;
-  }
 
-  if (conversation?.id) {
-    await toAsync(
-      supabase.from('messages').insert({
-        conversation_id: conversation.id,
-        sender_type: 'customer',
-        content: message,
-      }),
-    );
+    conversation = Array.isArray(convRes?.data) ? convRes.data[0] : null;
+
+    if (!conversation) {
+      const created: any = await toAsync(
+        supabase
+          .from('conversations')
+          .insert({ channel, external_id: customerId, customer_name: customerName, language })
+          .select('*'),
+      );
+      conversation = created?.data?.[0] || null;
+    }
+
+    if (conversation?.id) {
+      await toAsync(
+        supabase.from('messages').insert({
+          conversation_id: conversation.id,
+          sender_type: 'customer',
+          content: message,
+        }),
+      );
+    }
   }
 
   const aiRes = await fetch(new URL('/api/generate-response', req.url), {
@@ -59,7 +85,15 @@ export async function POST(req: NextRequest) {
 
   const reply = aiRes?.response || 'Thanks for your message.';
 
-  if (conversation?.id) {
+  if (!isConfiguredSupabase()) {
+    mockStore.messages.push({
+      id: crypto.randomUUID(),
+      conversation_id: conversation.id,
+      sender_type: 'assistant',
+      content: reply,
+      created_at: new Date().toISOString(),
+    });
+  } else if (conversation?.id) {
     await toAsync(
       supabase.from('messages').insert({
         conversation_id: conversation.id,

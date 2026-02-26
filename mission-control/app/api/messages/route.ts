@@ -1,12 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/src/lib/supabase';
-import { toAsync } from '@/src/lib/supabaseHelpers';
+import { isConfiguredSupabase, toAsync } from '@/src/lib/supabaseHelpers';
+import { mockStore } from '@/src/lib/mockStore';
 
 const supabase = createClient();
 
 export async function GET(req: NextRequest) {
   const conversationId = req.nextUrl.searchParams.get('conversationId');
   if (!conversationId) return NextResponse.json({ ok: false, error: 'conversationId required' }, { status: 400 });
+
+  if (!isConfiguredSupabase()) {
+    const messages = mockStore.messages.filter((m) => m.conversation_id === conversationId);
+    return NextResponse.json({ ok: true, messages });
+  }
 
   const res: any = await toAsync(
     supabase
@@ -29,6 +35,12 @@ export async function POST(req: NextRequest) {
     sender_type: body.sender_type || 'agent',
     content: body.content,
   };
+
+  if (!isConfiguredSupabase()) {
+    const message = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...payload };
+    mockStore.messages.push(message);
+    return NextResponse.json({ ok: true, message });
+  }
 
   const res: any = await toAsync(supabase.from('messages').insert(payload).select('*'));
   return NextResponse.json({ ok: true, message: res?.data?.[0] || payload });
