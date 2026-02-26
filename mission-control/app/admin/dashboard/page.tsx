@@ -1,9 +1,19 @@
-﻿import { mockEscalations, mockFiles, mockPricing, mockTemplates } from '@/src/lib/mockData';
+import { mockEscalations, mockFiles, mockPricing, mockTemplates } from '@/src/lib/mockData';
 
-const StatCard = ({ label, value }: { label: string; value: string | number }) => (
-  <div className="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
-    <p className="text-sm text-zinc-400">{label}</p>
-    <p className="mt-2 text-2xl font-semibold text-white">{value}</p>
+const StatCard = ({
+  label,
+  value,
+  cardClass,
+  valueClass,
+}: {
+  label: string;
+  value: string | number;
+  cardClass: string;
+  valueClass: string;
+}) => (
+  <div className={`rounded-xl border p-4 ${cardClass}`}>
+    <p className="text-sm text-zinc-300">{label}</p>
+    <p className={`mt-2 text-2xl font-semibold ${valueClass}`}>{value}</p>
   </div>
 );
 
@@ -16,12 +26,31 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Active Pricing Plans" value={mockPricing.length} />
-        <StatCard label="File Library Assets" value={mockFiles.length} />
-        <StatCard label="Reply Templates" value={mockTemplates.length} />
-        <StatCard label="Open Escalations" value={mockEscalations.filter((e) => e.status === 'open').length} />
+        <StatCard
+          label="Active Pricing Plans"
+          value={mockPricing.length}
+          cardClass="border-emerald-500/30 bg-emerald-500/10"
+          valueClass="text-emerald-300"
+        />
+        <StatCard
+          label="File Library Assets"
+          value={mockFiles.length}
+          cardClass="border-sky-500/30 bg-sky-500/10"
+          valueClass="text-sky-300"
+        />
+        <StatCard
+          label="Reply Templates"
+          value={mockTemplates.length}
+          cardClass="border-violet-500/30 bg-violet-500/10"
+          valueClass="text-violet-300"
+        />
+        <StatCard
+          label="Open Escalations"
+          value={mockEscalations.filter((e) => e.status === 'open').length}
+          cardClass="border-rose-500/30 bg-rose-500/10"
+          valueClass="text-rose-300"
+        />
       </div>
     </div>
   );
 }
-
