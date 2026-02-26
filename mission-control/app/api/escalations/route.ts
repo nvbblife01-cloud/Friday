@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/src/lib/supabase';
 import { isConfiguredSupabase, toAsync } from '@/src/lib/supabaseHelpers';
-import { mockStore } from '@/src/lib/mockStore';
+import { readMockStore, writeMockStore } from '@/src/lib/mockStoreFile';
 
 const supabase = createClient();
 
 export async function GET() {
   if (!isConfiguredSupabase()) {
-    return NextResponse.json({ ok: true, tickets: mockStore.escalations });
+    const store = await readMockStore();
+    return NextResponse.json({ ok: true, tickets: store.escalations });
   }
 
   const res: any = await toAsync(supabase.from('escalations').select('*').order('created_at', { ascending: false }));
@@ -24,8 +25,10 @@ export async function POST(req: NextRequest) {
   };
 
   if (!isConfiguredSupabase()) {
+    const store = await readMockStore();
     const ticket = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...payload };
-    mockStore.escalations.push(ticket);
+    store.escalations.push(ticket);
+    await writeMockStore(store);
     return NextResponse.json({ ok: true, ticket });
   }
 
@@ -43,9 +46,11 @@ export async function PATCH(req: NextRequest) {
   }
 
   if (!isConfiguredSupabase()) {
-    const idx = mockStore.escalations.findIndex((e) => e.id === body.id);
-    if (idx >= 0) mockStore.escalations[idx] = { ...mockStore.escalations[idx], ...patch } as any;
-    return NextResponse.json({ ok: true, ticket: idx >= 0 ? mockStore.escalations[idx] : null });
+    const store = await readMockStore();
+    const idx = store.escalations.findIndex((e) => e.id === body.id);
+    if (idx >= 0) store.escalations[idx] = { ...store.escalations[idx], ...patch } as any;
+    await writeMockStore(store);
+    return NextResponse.json({ ok: true, ticket: idx >= 0 ? store.escalations[idx] : null });
   }
 
   const res: any = await toAsync(supabase.from('escalations').update(patch).eq('id', body.id).select('*'));

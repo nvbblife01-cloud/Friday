@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/src/lib/supabase';
 import { isConfiguredSupabase, toAsync } from '@/src/lib/supabaseHelpers';
-import { mockStore } from '@/src/lib/mockStore';
+import { readMockStore, writeMockStore } from '@/src/lib/mockStoreFile';
 
 const supabase = createClient();
 
@@ -10,7 +10,8 @@ export async function GET(req: NextRequest) {
   if (!conversationId) return NextResponse.json({ ok: false, error: 'conversationId required' }, { status: 400 });
 
   if (!isConfiguredSupabase()) {
-    const messages = mockStore.messages.filter((m) => m.conversation_id === conversationId);
+    const store = await readMockStore();
+    const messages = store.messages.filter((m) => m.conversation_id === conversationId);
     return NextResponse.json({ ok: true, messages });
   }
 
@@ -37,8 +38,10 @@ export async function POST(req: NextRequest) {
   };
 
   if (!isConfiguredSupabase()) {
+    const store = await readMockStore();
     const message = { id: crypto.randomUUID(), created_at: new Date().toISOString(), ...payload };
-    mockStore.messages.push(message);
+    store.messages.push(message);
+    await writeMockStore(store);
     return NextResponse.json({ ok: true, message });
   }
 

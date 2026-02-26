@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/src/lib/supabase';
 import { isConfiguredSupabase, toAsync } from '@/src/lib/supabaseHelpers';
-import { mockStore } from '@/src/lib/mockStore';
+import { readMockStore, writeMockStore } from '@/src/lib/mockStoreFile';
 
 const supabase = createClient();
 
@@ -24,7 +24,8 @@ export async function POST(req: NextRequest) {
   let conversation: any = null;
 
   if (!isConfiguredSupabase()) {
-    conversation = mockStore.conversations.find((c) => c.channel === channel && c.external_id === customerId) || null;
+    const store = await readMockStore();
+    conversation = store.conversations.find((c) => c.channel === channel && c.external_id === customerId) || null;
     if (!conversation) {
       conversation = {
         id: crypto.randomUUID(),
@@ -34,16 +35,18 @@ export async function POST(req: NextRequest) {
         language,
         created_at: new Date().toISOString(),
       };
-      mockStore.conversations.unshift(conversation);
+      store.conversations.unshift(conversation);
     }
 
-    mockStore.messages.push({
+    store.messages.push({
       id: crypto.randomUUID(),
       conversation_id: conversation.id,
       sender_type: 'customer',
       content: message,
       created_at: new Date().toISOString(),
     });
+
+    await writeMockStore(store);
   } else {
     const convRes: any = await toAsync(
       supabase
@@ -86,13 +89,15 @@ export async function POST(req: NextRequest) {
   const reply = aiRes?.response || 'Thanks for your message.';
 
   if (!isConfiguredSupabase()) {
-    mockStore.messages.push({
+    const store = await readMockStore();
+    store.messages.push({
       id: crypto.randomUUID(),
       conversation_id: conversation.id,
       sender_type: 'assistant',
       content: reply,
       created_at: new Date().toISOString(),
     });
+    await writeMockStore(store);
   } else if (conversation?.id) {
     await toAsync(
       supabase.from('messages').insert({
